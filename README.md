@@ -192,8 +192,8 @@ or company logo.
 - Repeat `supervisor` for every supervisor. With more than one, the label changes from
   *Supervisor* to *Supervisors*.
 - `examiner` and `supervisor` accept a key of a predefined person or any name as free text,
-  e.g., `supervisor = {Jane Doe, M.Sc.}`. The members of ISDO and of the Professorship of
-  Information Systems (Prof. Luise Pufahl) are predefined in `people.tex`, e.g., `weber` for
+  e.g., `supervisor = {Jane Doe, M.Sc.}`. The members of ISDO and of the Information Systems
+  Research Group (Prof. Luise Pufahl) are predefined in `people.tex`, e.g., `weber` for
   Prof. Dr. Ingo Weber and `speth` for Dr. Sandro Speth; see that file for all keys. Add people with `\TUMdefineperson{key}{Name with titles}`. In the text,
   `\TUMperson{key}` prints the name, e.g., in the acknowledgments.
 - `program` accepts a key of a predefined study program or any name as free text. The name is
