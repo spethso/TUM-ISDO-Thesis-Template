@@ -34,7 +34,7 @@ report "Undefined references or citations" "$(grep -E \
 report "Overfull boxes (more than 1pt)" "$(grep -E '^Overfull \\[hv]box \([0-9.]+pt too (wide|high)\)' "$log" \
   | awk '{ v = $3; gsub(/[(pt]/, "", v); if (v + 0 > 1) print }')"
 
-report "Leftovers in the final version" "$(grep -E '^Package tumthesis Warning' "$log")"
+report "Template warnings (missing data, leftovers in the final version)" "$(grep -E '^Package tumthesis Warning' "$log")"
 
 if [ "$problems" -eq 0 ]; then
   echo "No problems found in $log."

@@ -17,10 +17,12 @@
 %     supervisor = {Second Supervisor, M.Sc.},  % repeat the key for several supervisors
 %     start-date = {May 15, 2026},
 %     end-date   = {November 15, 2026},
+%     outer-cover = true,              % false: only the inner cover page (thesis only)
 %   }
 %
 % In the document:
-%   \TUMtitlepage   typesets the title page (thesis or exposé)
+%   \TUMtitlepage   typesets the cover pages (thesis: outer and inner cover page; exposé:
+%                   one title page)
 %   \ifTUMexpose ... \else ... \fi   distinguishes between exposé and thesis
 %   \ifTUMfinal ... \else ... \fi    distinguishes between final and draft version
 %   \TUMremovebeforesubmission{<what>} warns in final mode that <what> is still included
@@ -65,6 +67,8 @@
     bachelor-sentence   = bachelor's~thesis ,
     master-sentence     = master's~thesis ,
     thesis-sentence     = thesis ,
+    in                  = in ,
+    university          = Technical~University~of~Munich ,
     program             = Course~of~Study ,
     examiner            = Examiner ,
     supervisor          = Supervisor ,
@@ -88,6 +92,8 @@
     bachelor-sentence   = Bachelorarbeit ,
     master-sentence     = Masterarbeit ,
     thesis-sentence     = Arbeit ,
+    in                  = in ,
+    university          = Technische~Universit\"{a}t~M\"{u}nchen ,
     program             = Studiengang ,
     examiner            = Pr\"{u}fer:in ,
     supervisor          = Betreuer:in ,
@@ -147,6 +153,7 @@
 \tl_new:N \l__tum_logo_tl
 \seq_new:N \l__tum_supervisors_seq
 \bool_new:N \l__tum_signature_bool
+\bool_new:N \l__tum_outercover_bool
 \newif \ifTUMexpose
 \newif \ifTUMfinal
 
@@ -162,6 +169,8 @@
     mode        .initial:n = draft ,
     signature   .bool_set:N = \l__tum_signature_bool ,
     signature   .initial:n = true ,
+    outer-cover .bool_set:N = \l__tum_outercover_bool ,
+    outer-cover .initial:n = true ,
     type        .tl_set:N = \l__tum_type_tl ,
     type        .initial:n = master ,
     title       .tl_set:N = \l__tum_title_tl ,
@@ -174,7 +183,7 @@
     start-date  .tl_set:N = \l__tum_startdate_tl ,
     end-date    .tl_set:N = \l__tum_enddate_tl ,
     university  .tl_set:N = \l__tum_university_tl ,
-    university  .initial:n = Technical~University~of~Munich ,
+    % university: empty = name of TUM in the language of the thesis (label "university")
     school      .tl_set:N = \l__tum_school_tl ,
     school      .initial:n = {TUM~School~of~Computation,~Information~and~Technology} ,
     department  .tl_set:N = \l__tum_department_tl ,
@@ -185,7 +194,13 @@
     logo        .initial:n = logos/tum-logo ,
   }
 
-\NewDocumentCommand \TUMsetup { m } { \keys_set:nn { tumthesis } {#1} }
+% Empty lines in \TUMsetup are ignored
+\NewDocumentCommand \TUMsetup { +m }
+  {
+    \tl_set:Nn \l_tmpa_tl {#1}
+    \tl_replace_all:Nnn \l_tmpa_tl { \par } { }
+    \keys_set:nV { tumthesis } \l_tmpa_tl
+  }
 
 % ---------------------------------------------------------------------------------
 % Predefined people and study programs
@@ -234,7 +249,8 @@
 \NewExpandableDocumentCommand \TUMexaminer     { } { \exp_args:NV \__tum_person:n \l__tum_examiner_tl }
 \NewExpandableDocumentCommand \TUMstartdate    { } { \l__tum_startdate_tl }
 \NewExpandableDocumentCommand \TUMenddate      { } { \l__tum_enddate_tl }
-\NewExpandableDocumentCommand \TUMuniversity   { } { \l__tum_university_tl }
+\NewExpandableDocumentCommand \TUMuniversity   { }
+  { \tl_if_empty:NTF \l__tum_university_tl { \__tum_label:n { university } } { \l__tum_university_tl } }
 \NewExpandableDocumentCommand \TUMschool       { } { \l__tum_school_tl }
 \NewExpandableDocumentCommand \TUMdepartment   { } { \l__tum_department_tl }
 \NewExpandableDocumentCommand \TUMchair        { } { \l__tum_chair_tl }
@@ -260,6 +276,13 @@
         { master }   { \__tum_label:n { master-sentence } }
       }
       { \__tum_label:n { thesis-sentence } }
+  }
+
+% "Master's Thesis in Informatics": type and course of study (as required on the cover pages)
+\NewExpandableDocumentCommand \TUMtypewithprogram { }
+  {
+    \TUMtype
+    \tl_if_empty:NF \l__tum_program_tl { \c_space_tl \__tum_label:n { in } \c_space_tl \TUMprogram }
   }
 
 % Supervisors, one per line, and the matching label (singular or plural)
@@ -297,6 +320,10 @@
 \NewExpandableDocumentCommand \TUMIfSignatureTF { +m +m }
   { \bool_if:NTF \l__tum_signature_bool {#1} {#2} }
 
+% \TUMIfOuterCoverTF{<true>}{<false>}: whether the outer cover page is typeset (key "outer-cover")
+\NewExpandableDocumentCommand \TUMIfOuterCoverTF { +m +m }
+  { \bool_if:NTF \l__tum_outercover_bool {#1} {#2} }
+
 % PDF metadata
 \AtBeginDocument
   {
@@ -314,55 +341,99 @@
 \ExplSyntaxOff
 
 % ---------------------------------------------------------------------------------
-% Title page
+% Cover pages
+% The CIT requires two cover pages for theses in informatics
+% (https://www.cit.tum.de/cit/studium/studierende/abschlussarbeit-abschluss/informatik/):
+%   outer cover page: university, school, department, "Master's Thesis in <course of study>",
+%                     title (in the language of the thesis), and author
+%   inner cover page: the same plus the title in the other language, examiner, supervisors,
+%                     and submission date
+% The outer cover page can be switched off with outer-cover = false. The exposé has a single
+% title page in the style of the inner cover page.
 % ---------------------------------------------------------------------------------
 \newcommand*{\TUMtitlepagefont}{\sffamily}
+
+% Header: institution on the left, TUM logo on the right. #1: first line(s), e.g., the chair
+\newcommand*{\TUM@coverheader}[1]{%
+  \begin{minipage}[b]{0.76\textwidth}
+    \raggedright\small\color{TUMBlue}%
+    #1%
+    \TUMIfSetTF{department}{\TUMdepartment\\}{}%
+    \TUMIfSetTF{school}{\TUMschool\\}{}%
+    \TUMuniversity
+  \end{minipage}%
+  \hfill
+  \IfFileExists{\TUMlogo.pdf}{\includegraphics[height=13mm]{\TUMlogo}}{}%
+  \par\vspace{4mm}%
+  {\color{TUMBlue}\rule{\textwidth}{0.6pt}}%
+  \par
+}
+
+% Outer cover page: no examiner, supervisors, or dates
+\newcommand*{\TUM@outercover}{%
+  \TUM@coverheader{}%
+  \vspace*{\stretch{2}}%
+  \begin{center}
+    {\Large\color{TUMDarkGray}\TUMtypewithprogram\par}
+    \vspace{14mm}
+    {\huge\bfseries\color{TUMBlue}\TUMtitle\par}
+    \vspace{16mm}
+    {\Large\TUMauthor\par}
+  \end{center}
+  \vspace*{\stretch{4}}%
+}
+
+% Inner cover page (thesis) or title page (exposé)
+\newcommand*{\TUM@innercover}{%
+  \thispagestyle{empty}%
+  \TUM@coverheader{\TUMIfSetTF{chair}{\textbf{\TUMchair}\\}{}}%
+  \vspace*{\stretch{2}}%
+  \begin{center}
+    {\Large\color{TUMDarkGray}\TUMIfExposeTF{\TUMlabel{expose-title}}{\TUMtypewithprogram}\par}
+    \vspace{14mm}
+    {\huge\bfseries\color{TUMBlue}\TUMtitle\par}
+    \TUMIfSetTF{titlesecond}{%
+      \vspace{8mm}
+      {\Large\color{TUMDarkGray}\TUMsecondtitle\par}%
+    }{}%
+    \vspace{16mm}
+    {\Large\TUMauthor\par}
+  \end{center}
+  \vspace*{\stretch{3}}%
+  \begin{center}
+    \begin{tabular}{@{}>{\bfseries}l@{\hspace{2em}}l@{}}
+      % thesis: the course of study is part of the type line ("Master's Thesis in ...")
+      \TUMIfExposeTF{\TUMIfSetTF{program}{\TUMlabel{program}: & \TUMprogram \\}{}}{}%
+      \TUMIfSetTF{examiner}{\TUMlabel{examiner}: & \TUMexaminer \\}{}%
+      \TUMIfSetTF{supervisors}{\TUMsupervisorlabel: &
+        \begin{tabular}[t]{@{}l@{}}\TUMsupervisors\end{tabular} \\}{}%
+      \TUMIfExposeTF{}{% no dates for an exposé
+        \TUMIfSetTF{startdate}{\TUMlabel{start-date}: & \TUMstartdate \\}{}%
+        \TUMIfSetTF{enddate}{\TUMlabel{end-date}: & \TUMenddate \\}{}%
+      }%
+    \end{tabular}
+  \end{center}
+  \vspace*{\stretch{1}}%
+}
+
 \newcommand*{\TUMtitlepage}{%
+  \ifTUMexpose\else
+    \TUMIfSetTF{titlesecond}{}{\PackageWarningNoLine{tumthesis}{The inner cover page needs
+      the title in English and German.\MessageBreak Set title-de (or title-en) in \string\TUMsetup}}%
+  \fi
+  % One titlepage environment for both pages, so both get distinct page anchors
   \begin{titlepage}%
     \setlength{\parskip}{0pt}%
     \setlength{\parindent}{0pt}%
     \TUMtitlepagefont
-    % --- header: institution on the left, TUM logo on the right
-    \begin{minipage}[b]{0.76\textwidth}
-      \raggedright\small\color{TUMBlue}%
-      \TUMIfSetTF{chair}{\textbf{\TUMchair}\\}{}%
-      \TUMIfSetTF{department}{\TUMdepartment\\}{}%
-      \TUMIfSetTF{school}{\TUMschool\\}{}%
-      \TUMuniversity
-    \end{minipage}%
-    \hfill
-    \IfFileExists{\TUMlogo.pdf}{\includegraphics[height=13mm]{\TUMlogo}}{}%
-    \par\vspace{4mm}%
-    {\color{TUMBlue}\rule{\textwidth}{0.6pt}}%
-    \par
-    \vspace*{\stretch{2}}%
-    % --- type, title, author
-    \begin{center}
-      {\Large\color{TUMDarkGray}\TUMIfExposeTF{\TUMlabel{expose-title}}{\TUMtype}\par}
-      \vspace{14mm}
-      {\huge\bfseries\color{TUMBlue}\TUMtitle\par}
-      \TUMIfSetTF{titlesecond}{%
-        \vspace{8mm}
-        {\Large\color{TUMDarkGray}\TUMsecondtitle\par}%
+    \ifTUMexpose\else
+      \TUMIfOuterCoverTF{%
+        \TUM@outercover
+        \newpage
+        \if@twoside\null\thispagestyle{empty}\newpage\fi % empty back side of the outer cover
       }{}%
-      \vspace{16mm}
-      {\Large\TUMauthor\par}
-    \end{center}
-    \vspace*{\stretch{3}}%
-    % --- details
-    \begin{center}
-      \begin{tabular}{@{}>{\bfseries}l@{\hspace{2em}}l@{}}
-        \TUMIfSetTF{program}{\TUMlabel{program}: & \TUMprogram \\}{}%
-        \TUMIfSetTF{examiner}{\TUMlabel{examiner}: & \TUMexaminer \\}{}%
-        \TUMIfSetTF{supervisors}{\TUMsupervisorlabel: &
-          \begin{tabular}[t]{@{}l@{}}\TUMsupervisors\end{tabular} \\}{}%
-        \TUMIfExposeTF{}{% no dates for an exposé
-          \TUMIfSetTF{startdate}{\TUMlabel{start-date}: & \TUMstartdate \\}{}%
-          \TUMIfSetTF{enddate}{\TUMlabel{end-date}: & \TUMenddate \\}{}%
-        }%
-      \end{tabular}
-    \end{center}
-    \vspace*{\stretch{1}}%
+    \fi
+    \TUM@innercover
   \end{titlepage}%
   % Line numbers in the draft version (if lineno is loaded), starting after the title page
   \ifTUMfinal\else\@ifundefined{linenumbers}{}{\linenumbers}\fi

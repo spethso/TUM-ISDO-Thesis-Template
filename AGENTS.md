@@ -34,7 +34,7 @@ declaration that they wrote it independently. Therefore:
 |------|---------|
 | `main.tex` | Thesis data (`\TUMsetup{...}`) and document order. `document = thesis` or `document = expose` switches between thesis and exposé. |
 | `settings.tex` | Packages, layout, and helper commands. Change only when asked. |
-| `tumthesis.sty` | Title page, labels, colors, predefined study programs, signature block. Change only when asked. |
+| `tumthesis.sty` | Cover pages, labels, colors, predefined study programs, signature block. Change only when asked. |
 | `people.tex` | Predefined examiners and supervisors (keys such as `weber`, `speth` for `\TUMsetup`). |
 | `frontmatter/` | Abstract, Kurzzusammenfassung (German abstract), acknowledgments |
 | `chapters/` | Thesis chapters (`01-introduction.tex` to `09-conclusion.tex`) |
@@ -171,7 +171,8 @@ equivalents for a German thesis).
 
 ## Structure of the thesis
 
-Keep the overall order in `main.tex`: title page, abstract, Kurzzusammenfassung,
+Keep the overall order in `main.tex`: outer and inner cover page (the outer one can be switched
+off with `outer-cover = false`), abstract, Kurzzusammenfassung,
 acknowledgments, table of contents and lists, acronyms, chapters, references, appendix,
 declaration of AI use, declaration. Chapters may be renamed, split, merged, or removed (e.g.,
 the optional requirements chapter) in agreement with the supervisor; update the thesis
@@ -185,5 +186,5 @@ contents, acknowledgments, acronym list, appendix, or declarations.
 
 Work through `docs/thesis-checklist.md` with the student. In particular: `mode = final` and
 `make check` without problems (no `??`, no TODO notes, `appendix/b-latex-examples.tex`
-removed), declaration of AI use complete, data availability described, and title page data
-correct.
+removed), declaration of AI use complete, data availability described, and the data on the cover
+pages correct.

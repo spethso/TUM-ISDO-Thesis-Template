@@ -129,7 +129,7 @@ PDF/A validator such as [veraPDF](https://verapdf.org). Some packages are not co
 
 | Part | File |
 |------|------|
-| Title page | generated from `\TUMsetup{...}` in `main.tex` |
+| Outer and inner cover page | generated from `\TUMsetup{...}` in `main.tex` |
 | Abstract (English) | `frontmatter/abstract.tex` |
 | Kurzzusammenfassung (German) | `frontmatter/kurzzusammenfassung.tex` |
 | Acknowledgments (optional) | `frontmatter/acknowledgments.tex` |
@@ -152,7 +152,22 @@ PDF/A validator such as [veraPDF](https://verapdf.org). Some packages are not co
 The chapters contain guidance on what belongs where. Replace it with your own content, and
 adapt the chapter structure to your thesis together with your supervisor.
 
-## Title page
+## Cover pages
+
+The CIT requires two cover pages for theses in informatics (see *Formatierung* on the
+[CIT page on theses in informatics](https://www.cit.tum.de/cit/studium/studierende/abschlussarbeit-abschluss/informatik/)).
+The template generates both from `\TUMsetup{...}`:
+
+- **Outer cover page:** university, school, department, the thesis type with the course of
+  study (e.g., *Master's Thesis in Informatics*), the title in the language of the thesis, and
+  the author.
+- **Inner cover page:** the same, plus the chair, the title in the other language, examiner,
+  supervisors, and the dates. *Completed* is the submission date.
+
+Set `outer-cover = false` to omit the outer cover page, e.g., if your examination regulations
+do not require it. The exposé always has a single title page in the style of the inner cover
+page. Do not add your student ID, date of birth, or other personal data, and no company name
+or company logo.
 
 ```latex
 \TUMsetup{
@@ -170,6 +185,7 @@ adapt the chapter structure to your thesis together with your supervisor.
   department = {Department of Computer Science},
   chair      = {Chair of Information System Development and Operation},
   location   = {Munich},
+  outer-cover = true,  % false: only the inner cover page
 }
 ```
 
@@ -200,6 +216,8 @@ adapt the chapter structure to your thesis together with your supervisor.
 
   Add programs with `\TUMdefineprogram{key}{English name}{German name}`, e.g., in `people.tex`.
 - Empty or omitted fields (e.g., `department`) are not shown.
+- `title-de` (or `title-en` for a German thesis) is required for the inner cover page; the
+  build warns if it is missing.
 - The TUM logo is read from `logos/tum-logo.pdf` (key `logo`).
 - The values are also used for the PDF metadata and the declaration.
 - `signature = true` (default) adds a signature line to the declaration. Sign the submitted PDF
@@ -279,7 +297,7 @@ colored links, citation style.
 ```text
 main.tex              Thesis information and document structure
 settings.tex          Packages and layout
-tumthesis.sty         Title page, labels, colors, study programs, and signature block
+tumthesis.sty         Cover pages, labels, colors, study programs, and signature block
 people.tex            Predefined examiners and supervisors (ISDO)
 acronyms.tex          Acronyms
 bibliography.bib      References
